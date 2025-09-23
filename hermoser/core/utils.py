@@ -145,6 +145,15 @@ def get_interval_vector(pc_set):
     
     return vector
 
+def get_pspace_interval_vector(pset, size=None):
+    vector = [0] * size if size else [0] * max(pset)
+    for i, event_a in enumerate(pset):
+        for j in range(i+1, len(pset)):
+            event_b = pset[j]
+            interval = event_b - event_a
+            vector[interval-1] += 1
+    return vector
+
 def satisfy_constraints(sets, constraint):
     iv_matrix = [get_interval_vector(s) for s in sets]
 
@@ -157,6 +166,21 @@ def satisfy_constraints(sets, constraint):
                 return False
     
     return True
+
+# A DIFERENÇA NÃO PARECE BEM CALCULADA, NESSE CASO
+def satisfy_pspace_constraints(sets, constraint):
+    iv_matrix = [get_pspace_interval_vector(s) for s in sets]
+
+    for i in range(len(iv_matrix)-1):
+        for j in range(i+1, len(iv_matrix)):
+
+            diff = sum([abs(iv_matrix[i][k] - iv_matrix[j][k]) for k in range(len(iv_matrix[0]))])
+
+            if diff<constraint:
+                return False
+    
+    return True
+
             
 '''
 def satisfy_constraints(actual_set, other_sets, constraint):

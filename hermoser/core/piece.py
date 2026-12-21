@@ -3,6 +3,7 @@ from .sonic_event import SonicEvent
 import music21 as m21
 from scamp import Session, wait
 import operator
+import json
 
 # TODO : Fazer com SCAMP
 # TODO : Mudar vetor de origem
@@ -43,6 +44,12 @@ class HermaLikePiece:
 
         with open(self.file_name+".mid", "wb") as output_file:
             self.midi_stream.writeFile(output_file)
+
+        with open(f'{self.file_name}.json', "w+") as json_file:
+            section_sets = {i : [event.to_list() for event in section.event_set] for i, section in enumerate(self.sections)}
+            dumped_content = json.dumps(section_sets)
+            json_file.write(dumped_content)
+        
     
     # Supõe que um evento sonoro já é gerado pela seção com h, g, u corretos 
     # E um offset correto dentro da seção

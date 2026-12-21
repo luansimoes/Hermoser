@@ -17,6 +17,7 @@ def prime_list():
     return PRIME_LIST
 
 class EventSet():
+    # TODO: guardar o rótulo de cada event_set
     def __init__(self, event_list):
         self.list = list()
         self.dyn = event_list[0].g if len(event_list)!=0 else 1

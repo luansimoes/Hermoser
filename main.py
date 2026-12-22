@@ -102,20 +102,22 @@ def generate_set_oriented(filename, size, constraint):
     durs = [1/8, 1/4, 1/3, 1/2, 2/3, 3/4, 1, 3/2, 2, 4]
     base = 2 #1.265
     d_vector = set(list(range(24)))
+    pitch_list = octave if size=='octave' else (list(range(24)) if size=='two_octave' else list(range(-39, 49, 1)))
 
     # Distribuindo as alturas e conferindo as restrições
     #TODO: Allow different numbers of sets
-    octave_sets, part_dict = generate_partitioned_sets(octave, XENAKIS_NR_OF_SETS) 
-    while not satisfy_constraints(octave_sets, constraint):
-        octave_sets, part_dict = generate_partitioned_sets(octave, XENAKIS_NR_OF_SETS)
+    event_sets, part_dict = generate_partitioned_sets(pitch_list, XENAKIS_NR_OF_SETS) 
+    while not satisfy_iirc_constraints(event_sets, constraint, pitch_list):
+        event_sets, part_dict = generate_partitioned_sets(pitch_list, XENAKIS_NR_OF_SETS)
 
+    '''
     # Ampliando os conjuntos para pspace
-    pitch_list = octave if size=='octave' else (list(range(24)) if size=='two_octave' else list(range(-39, 49, 1)))
     event_sets = [[], [], []]
     for pitch in pitch_list:
         for i, s in enumerate(octave_sets):
             if pitch%12 in [e.h for e in s]:
                 event_sets[i].append(SonicEvent(pitch, 80, 1))
+    '''
 
     dur_vecs, el_part = generate_partitioned_sets(durs, XENAKIS_NR_OF_SETS, event = False)
     dyn_vecs, el_part = generate_partitioned_sets(list(d_vector), XENAKIS_NR_OF_SETS, event = False)
@@ -124,10 +126,10 @@ def generate_set_oriented(filename, size, constraint):
     dyn_sets = [set(l) for l in dyn_vecs]
 
     #Conjuntos Base
-    r = FullSet([SonicEvent(e, 80, 0) for e in pitch_list], set(durs), base=base, dyn_vector=d_vector)
-    a = FullSet(event_sets[0], dur_sets[0], base=base, dyn_vector=dyn_sets[0])
-    b = FullSet(event_sets[1], dur_sets[1], base=base, dyn_vector=dyn_sets[1])
-    c = FullSet(event_sets[2], dur_sets[2], base=base, dyn_vector=dyn_sets[2])
+    r = FullSet([SonicEvent(e, 80, 1) for e in pitch_list], 'R', set(durs), base=base, dyn_vector=d_vector)
+    a = FullSet(event_sets[0], 'A', dur_sets[0], base=base, dyn_vector=dyn_sets[0])
+    b = FullSet(event_sets[1], 'B', dur_sets[1], base=base, dyn_vector=dyn_sets[1])
+    c = FullSet(event_sets[2], 'C', dur_sets[2], base=base, dyn_vector=dyn_sets[2])
 
     na = r-a
     nb = r-b
@@ -146,8 +148,8 @@ def generate_xenakis(filename, size):
     pitch_list = list(range(*k)) 
     
     event_sets, part_dict = generate_partitioned_sets(pitch_list, XENAKIS_NR_OF_SETS)
-    a, b, c = (EventSet(event_sets[0]), EventSet(event_sets[1]), EventSet(event_sets[2]))
-    r = EventSet([SonicEvent(x, 80, 1) for x in pitch_list])
+    a, b, c = (EventSet(event_sets[0], 'A'), EventSet(event_sets[1], 'B'), EventSet(event_sets[2], 'C'))
+    r = EventSet([SonicEvent(x, 80, 1) for x in pitch_list], 'R')
 
     na = r-a
     nb = r-b

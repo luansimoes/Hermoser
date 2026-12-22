@@ -167,6 +167,45 @@ def satisfy_constraints(sets, constraint):
     
     return True
 
+
+def satisfy_iirc_constraints(sets, threshold, R):
+    R = set(R)
+    min_r, max_r = min(R), max(R)
+
+    for s in sets:
+        pset = {e.h for e in s}
+
+        aux = pset.copy()
+        min_s, max_s = min(pset), max(pset)
+        comp = R - pset
+
+        aux_inv = {max_s + min_s - p for p in pset}
+
+        gt = max(get_gt_iirc(min_s, max_r, aux, comp), get_gt_iirc(min_s, max_r, aux_inv, comp))
+
+        if 100*(gt/len(pset)) > threshold:
+            print(f'Não rolou, sorteia de novo: \n{gt/len(pset)}\n {pset}')
+            return False
+        print(f'ROLOU: {(gt/len(pset))}')
+
+    return True
+
+
+def get_gt_iirc(min_s, max_r, aux, comp):
+    gt = 0
+    for i in range(min_s, max_r):
+        x = len(aux.intersection(comp))
+        if x > gt:
+            gt = x
+        aux = increment(aux)
+    return gt
+    
+def increment(pset):
+    return {x+1 for x in pset}
+
+
+
+
 # A DIFERENÇA NÃO PARECE BEM CALCULADA, NESSE CASO
 def satisfy_pspace_constraints(sets, constraint):
     iv_matrix = [get_pspace_interval_vector(s) for s in sets]

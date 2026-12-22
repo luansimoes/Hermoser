@@ -46,7 +46,7 @@ class HermaLikePiece:
             self.midi_stream.writeFile(output_file)
 
         with open(f'{self.file_name}.json', "w+") as json_file:
-            section_sets = {i : [event.to_list() for event in section.event_set] for i, section in enumerate(self.sections)}
+            section_sets = {section.event_set.label : [event.to_list() for event in section.event_set] for section in self.sections}
             dumped_content = json.dumps(section_sets)
             json_file.write(dumped_content)
         

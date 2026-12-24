@@ -183,10 +183,12 @@ def satisfy_iirc_constraints(sets, threshold, R):
 
         gt = max(get_gt_iirc(min_s, max_r, aux, comp), get_gt_iirc(min_s, max_r, aux_inv, comp))
 
-        if 100*(gt/max(len(pset), len(comp))) > threshold:
-            print(f'Não rolou, sorteia de novo: \n{gt/len(pset)}\n {pset}')
+        iirc = gt/min(len(pset), len(comp))
+
+        if 100*iirc > threshold:
+            print(f'Não rolou, sorteia de novo: \n{iirc}\n {pset}')
             return False
-        print(f'ROLOU: {(gt/len(pset))}')
+        print(f'ROLOU: {iirc}')
 
     return True
 

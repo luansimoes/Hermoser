@@ -28,7 +28,8 @@ class HermaLikePiece:
     def run_composer(self, sequential=False):
 
         self.generate_vectors(seq=sequential)
-        self.transform_vectors_into_midi()
+        self.export_mxl(seq=sequential)
+        #self.transform_vectors_into_midi()
         #self.midi_to_piano_roll()
         #self.transform_vectors_into_mxl()
 
@@ -66,61 +67,81 @@ class HermaLikePiece:
                 self.events_list.extend(events)
                 offset += section.duration
 
+    # Supõe que um evento sonoro já é gerado pela seção com h, g, u corretos 
+    # E um offset correto dentro da seção
+    def export_mxl(self, seq, ts='4/4'):
 
-    #DEPRECATED METHODS
-    def midi_to_piano_roll(self):
-        p = ppr.read(self.file_name+".mid")
-        p.plot()
+        s = m21.stream.Part()
 
-    def dict_insertion(self, dict, key, value):
-        if key not in dict:
-            dict[key] = [value]
+        ts = m21.meter.TimeSignature(ts)
+        bar_dur = ts.barDuration.quarterLength
         
-        else:
-            dict[key].append(value)
+        offset = 0
+        measures = []
 
-    def transform_vectors_into_mxl(self):
-        '''
-            Método para exportar musicxml utilizando o SCAMP
-        '''
-        piano = self.session.new_part('piano')
+        global_m = m21.stream.Measure(number=1)
+        global_m.append(ts)
+        global_m.append(m21.tempo.MetronomeMark(number=self.tempo))
 
-        events_list = sorted(self.events_list, key=operator.attrgetter('offset'))
-
-        self.session.start_transcribing()
-        self.session.fast_forward_in_time(1200)
-
-        next_offset = events_list[0].offset
-        cur_offset = 0
-        i = 0
-
-        # Actions - 0: stop, 1: start
-        note_dict = {next_offset : [(i, 1)]}
-
-        while len(note_dict.keys()) != 0:
+        def process_seq_section(section):
             
-            for id_or_index, action in note_dict.pop(cur_offset): 
+            #s.insert(offset, section.event_set.label)
 
-                if action == 1:
-                    e = events_list[id_or_index]
-                    note = piano.start_note(e.h+self.origin[0], e.g/128)
+            curr_m = global_m
 
-                    self.dict_insertion(note_dict, e.offset+e.u, (note.note_id, 0))
+            section.generate_section()
+            section.offset = offset
 
-                    if id_or_index+1 < len(events_list):
-                        next_on = events_list[id_or_index+1].offset
-                        self.dict_insertion(note_dict, next_on, (id_or_index+1, 1))
+            ocup = 0.0
 
+            for e in section.events_list:
+                h, g, u = self.origin[0]+e.h, self.origin[1]+e.g, self.origin[2]+e.u
+
+                notes = []
+
+                while u >= 1e-9:
+                    left_space = bar_dur - ocup
+                    if left_space <= 1e-9:
+                        measures.append(curr_m)
+                        curr_m = m21.stream.Measure(number=len(measures)+1)
+                        ocup = 0.0
+                        left_space = bar_dur
+
+                    #TODO: intensidade
+                    to_complete = min(u, left_space)
+                    note = m21.note.Note(h, quarterLength=to_complete)
+                    curr_m.append(note)
+                    notes.append(note)
+                    u -= to_complete
+                    ocup += to_complete
+                        
+                if len(notes) > 1:
+                    notes[0].tie = m21.tie.Tie('start')
+
+                    for i in range(1, len(notes)-1):   
+                        notes[i].tie = m21.tie.Tie('continue')
+
+                    notes[-1].tie =  m21.tie.Tie('stop')
+
+            if len(curr_m) > 0:
+                curr_m.append(m21.note.Rest(quarterLength=(bar_dur-ocup)))
+                measures.append(curr_m)
+
+        def process_pll_section(section):
+            pass
+
+
+        for section in self.sections:
+            if len(section.event_set)!=0:
+                if seq:
+                    process_seq_section(section)
                 else:
-                    piano.end_note(id_or_index)
+                    process_pll_section(section)
+                offset += section.duration
 
-            if len(note_dict) > 0:
-                next_offset = min(note_dict.keys())
-                sleep_time = next_offset - cur_offset
+                global_m = m21.stream.Measure(number=len(measures)+1)
 
-                wait(sleep_time)
+        for m in measures:
+            s.append(m)
 
-                cur_offset = next_offset
-        
-        performance = self.session.stop_transcribing()
-        performance.to_score().export_music_xml(self.file_name+".xml")
+        s.write('musicxml', fp=f'{self.file_name}.xml')

@@ -1,6 +1,7 @@
 from hermoser.herma_interface import HermaInterface, sg #HermoserApp
 from hermoser.core import *
 import random as rd
+from fractions import Fraction
 import os
 
 XENAKIS_NR_OF_SETS = 3
@@ -99,7 +100,7 @@ def generate_set_oriented(filename, size, constraint):
 
     # Configuração para gerar os pcsets
     octave = list(range(12))
-    durs = [1/8, 1/4, 1/3, 1/2, 2/3, 3/4, 1, 3/2, 2, 4]
+    durs = [0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
     base = 2 #1.265
     d_vector = set(list(range(24)))
     pitch_list = octave if size=='octave' else (list(range(24)) if size=='two_octave' else list(range(-39, 49, 1)))

@@ -1,6 +1,7 @@
 from .event_set import EventSet
 from .sonic_event import SonicEvent
 from .utils import truncate
+from .constants import TRIPLETS
 import random as rd
 import numpy as np
 import copy
@@ -42,14 +43,13 @@ class SetOrientedSection(Section):
             intervals = []
             while(i<len(self.event_set)):
                 actual = rd.choice(list(self.event_set.durs))
-                triplets = set([1/3, 2/3])
 
-                if actual in triplets:
+                if actual in TRIPLETS:
                     if len(self.event_set)-i>=3:
                         intervals += [actual, actual, actual]
                         i+=3
-                    elif len(self.event_set.durs - triplets)>0:
-                        actual = rd.choice(list(self.event_set.durs - triplets))
+                    elif len(self.event_set.durs - TRIPLETS)>0:
+                        actual = rd.choice(list(self.event_set.durs - TRIPLETS))
                         intervals.append(actual)
                         i+=1
                     else:
